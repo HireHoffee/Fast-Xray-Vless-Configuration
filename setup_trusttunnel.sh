@@ -255,16 +255,16 @@ done
 gen_pass() { openssl rand -hex 8; }
 
 FIRST_PASS=$(gen_pass)
-./setup_wizard -m non-interactive \
+# --cert-type provided/letsencrypt в неинтерактивном режиме зависают навсегда
+# (баг setup_wizard v1.1.0: повторная блокировка мьютекса), поэтому генерируем
+# self-signed, а ниже подменяем пути на сертификат из letsencrypt
+timeout 120 ./setup_wizard -m non-interactive \
   -a "0.0.0.0:${TT_PORT}" \
   -c "user1:${FIRST_PASS}" \
   -n "$DOMAIN" \
   --lib-settings vpn.toml \
-  --hosts-settings hosts.toml \
-  --cert-type provided \
-  --cert-chain-path "$CERT_CHAIN" \
-  --cert-key-path "$CERT_KEY" </dev/null \
-  || die "setup_wizard завершился с ошибкой"
+  --hosts-settings hosts.toml </dev/null \
+  || die "setup_wizard завершился с ошибкой или завис"
 [[ -f vpn.toml && -f hosts.toml ]] || die "setup_wizard не создал vpn.toml / hosts.toml"
 
 # Сертификат — напрямую из letsencrypt, чтобы продление подхватывалось само
